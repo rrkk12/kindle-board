@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>今日のボード</title>
 <style>
 *{margin:0;padding:0;-webkit-box-sizing:border-box;box-sizing:border-box}
-html,body{background:#fff;color:#000}
+html,body{background:#fff;color:#000;overflow-x:hidden;-webkit-text-size-adjust:100%}
 body{font-family:sans-serif;font-size:10px;line-height:1.3}
 #w{padding:1.4em 2.2em 0}
 table{width:100%;border-collapse:collapse}
@@ -12,7 +12,7 @@ td{vertical-align:middle;padding:0}
 .r{text-align:right}.c{text-align:center}
 .line{border-top:3px solid #000;margin:1em 0}
 #date{font-size:5.4em;font-weight:bold;line-height:1.1;white-space:nowrap}
-#nth{font-size:.37em;font-weight:normal;margin-left:.6em}
+#nth{font-size:.34em;font-weight:normal;margin-left:.5em}
 #wd{font-size:2.8em;font-weight:bold}
 #hol{font-size:1.8em}
 #ic{width:12em;height:12em;display:block;visibility:hidden}
@@ -99,7 +99,7 @@ function head(){
   var n=jst(),t=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()),i,h=holiday(t),s=h,d;
   for(i=1;!s&&i<200;i++){h=holiday(t+i*86400000);if(h){d=new Date(t+i*86400000);s='次の祝日 '+(d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+h;}}
   var y0=Date.UTC(n.getUTCFullYear(),0,1),nth=Math.round((t-y0)/86400000)+1,all=Math.round((Date.UTC(n.getUTCFullYear()+1,0,1)-y0)/86400000);
-  $('date').innerHTML=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日<span id="nth">'+nth+' / '+all+'日目</span>';
+  $('date').innerHTML=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日<span id="nth">'+nth+'/'+all+'日目</span>';
   $('wd').innerHTML='日月火水木金土'.charAt(n.getUTCDay())+'曜日';
   $('hol').innerHTML=s;
 }
@@ -155,7 +155,7 @@ function weather(j){
   else if(pop>=30)u='折りたたみ傘があると安心です';
   else u='傘はいりません';
   if(mx(c(h,24,'wind_speed_10m'))>=8)u+='　風が強めです';
-  $('adv').innerHTML=u+'<br>'+wear(hi,lo);
+  $('adv').innerHTML=u+'<br>'+wear(hi,lo);layout();
   return true;
 }
 
@@ -229,16 +229,34 @@ function cut(s,n){
   var i=s.lastIndexOf('。',n-1);
   return i>=20?s.slice(0,i+1):s.slice(0,n-1)+'…';
 }
-function nanno(r){
+function draw(r){
   var o='',i;
   for(i=0;i<r.length;i++)o+='<div class="i"><div class="n">'+esc(r[i].t)+'</div><div class="x">'+esc(cut(r[i].d,i?75:110))+'</div></div>';
   $('nan').innerHTML=o||'<div class="x">今日の情報は見つかりませんでした</div>';
-  fit();
 }
-/* 画面からはみ出す分は後ろの項目から外す */
-function fit(){
-  var b=$('nan'),h=window.innerHeight,c=b.childNodes;
-  while(c.length>1&&$('w').offsetHeight>h)b.removeChild(c[c.length-1]);
+function nanno(r){draw(r);layout();}
+/* 画面サイズ。はみ出しで値が膨らむ古いブラウザがあるため、小さいほうを採用する */
+function low(a,b,d){a=a||0;b=b||0;return a&&b?Math.min(a,b):(a||b||d);}
+/* 横幅と高さの両方に収まるまで、文字を少しずつ縮める。
+   それでも縦に入らなければ「何の日」の後ろの項目を外す */
+function layout(){
+  var e=document.documentElement,b=document.body,w=$('w'),W=low(window.innerWidth,e.clientWidth,600),H=low(window.innerHeight,0,700),f,m,t,c,i;
+  if(NAN)draw(NAN);
+  m=Math.min(W/60,H/70);
+  function wide(){
+    if(w.scrollWidth>w.clientWidth+1)return true;
+    t=w.getElementsByTagName('table');
+    for(i=0;i<t.length;i++)if(t[i].offsetWidth>w.clientWidth-4*f+1)return true;
+    return false;
+  }
+  w.style.width=W+'px';
+  for(f=m;f>m*0.6;f-=m*0.02){b.style.fontSize=f+'px';if(!wide())break;}
+  m=f;c=$('nan').childNodes;
+  while(true){
+    for(f=m;f>m*0.86&&w.offsetHeight>H;f-=m*0.02)b.style.fontSize=f+'px';
+    if(w.offsetHeight<=H||c.length<2)break;
+    $('nan').removeChild(c[c.length-1]);b.style.fontSize=m+'px';
+  }
 }
 var NAN=null;
 function facts(){
@@ -249,13 +267,9 @@ function facts(){
   },function(){NAN=pin([],n);if(NAN.length)nanno(NAN);else $('nan').innerHTML='<div class="x">取得できませんでした。次の更新で再試行します</div>';});
 }
 
-function size(){
-  var w=window.innerWidth||600,h=window.innerHeight||800;
-  document.body.style.fontSize=Math.max(5,Math.min(w/60,h/70))+'px';
-}
 var last=0;
 function update(){
-  last=new Date().getTime();size();head();
+  last=new Date().getTime();head();layout();
   get('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=temperature_2m,weather_code&hourly=temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FTokyo&forecast_days=3&wind_speed_unit=ms',function(j){
     var n=jst(),s=p2(n.getUTCHours())+':'+p2(n.getUTCMinutes())+' 更新';
     if(weather(j)){save('wx',{j:j,s:s});$('st').innerHTML=s;}
@@ -274,5 +288,6 @@ setInterval(function(){
   var d=ymd(jst());
   if(d!==day||new Date().getTime()-last>=EVERY*60000){day=d;update();}
 },60000);
-window.onresize=function(){size();if(NAN)nanno(NAN);};
+var rt;window.onresize=function(){clearTimeout(rt);rt=setTimeout(layout,300);};
+setTimeout(layout,3000);
 </script></body></html>
