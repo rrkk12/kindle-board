@@ -12,6 +12,7 @@ td{vertical-align:middle;padding:0}
 .r{text-align:right}.c{text-align:center}
 .line{border-top:3px solid #000;margin:1em 0}
 #date{font-size:5.4em;font-weight:bold;line-height:1.1;white-space:nowrap}
+#nth{font-size:.37em;font-weight:normal;margin-left:.6em}
 #wd{font-size:2.8em;font-weight:bold}
 #hol{font-size:1.8em}
 #ic{width:12em;height:12em;display:block;visibility:hidden}
@@ -97,7 +98,8 @@ function holiday(t){
 function head(){
   var n=jst(),t=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()),i,h=holiday(t),s=h,d;
   for(i=1;!s&&i<200;i++){h=holiday(t+i*86400000);if(h){d=new Date(t+i*86400000);s='次の祝日 '+(d.getUTCMonth()+1)+'/'+d.getUTCDate()+' '+h;}}
-  $('date').innerHTML=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日';
+  var y0=Date.UTC(n.getUTCFullYear(),0,1),nth=Math.round((t-y0)/86400000)+1,all=Math.round((Date.UTC(n.getUTCFullYear()+1,0,1)-y0)/86400000);
+  $('date').innerHTML=(n.getUTCMonth()+1)+'月'+n.getUTCDate()+'日<span id="nth">'+nth+' / '+all+'日目</span>';
   $('wd').innerHTML='日月火水木金土'.charAt(n.getUTCDay())+'曜日';
   $('hol').innerHTML=s;
 }
